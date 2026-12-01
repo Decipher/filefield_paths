@@ -97,7 +97,6 @@ class Updater implements BatchUpdaterInterface {
     for ($i = 1; $i <= $count; $i++) {
       // For each oid, load the object, update the files and save it.
       $oid = array_shift($context['sandbox']['objects']);
-      $entity = $entity_storage->load($oid);
 
       // Enable active updating if it isn't already enabled.
       $active_updating = $field_config->getThirdPartySetting('filefield_paths', 'active_updating');
@@ -106,12 +105,12 @@ class Updater implements BatchUpdaterInterface {
         $field_config->save();
       }
 
-      // Collect the file IDs to report on. This must happen AFTER
-      // $field_config->save() above: accessing $entity->get($field_name)
-      // lazily populates the entity's field definitions from the entity
-      // field manager, and doing so before the save would cache a stale
-      // definition without 'active_updating', causing the process callback
-      // to skip the file.
+      // Load the entity after the save above, and not from the entity cache.
+      // On Drupal 12, an entity loaded earlier in the same request keeps the
+      // field definitions it had then, without 'active_updating', and the
+      // process callback would then skip its files.
+      $entity = $entity_storage->loadUnchanged($oid);
+
       $file_ids = [];
       foreach ($entity->get($field_name)->getValue() as $item) {
         if (!empty($item['target_id'])) {
