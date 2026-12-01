@@ -41,7 +41,7 @@ class FileFieldPathsGeneralTest extends FileFieldPathsTestBase {
     // Ensure that 'Enable File (Field) Paths?' is a direct sibling of
     // 'File (Field) Path settings'.
     /** @var \Behat\Mink\Element\NodeElement[] $element */
-    $element = $this->xpath("//div[contains(@class, :class)]/following-sibling::*[1][@id='edit-third-party-settings-filefield-paths--2']", [':class' => 'form-item-third-party-settings-filefield-paths-enabled']);
+    $element = $this->getSession()->getPage()->findAll('xpath', $this->assertSession()->buildXPathQuery("//div[contains(@class, :class)]/following-sibling::*[1][@id='edit-third-party-settings-filefield-paths--2']", [':class' => 'form-item-third-party-settings-filefield-paths-enabled']));
     $this->assertNotEmpty($element, 'Enable checkbox is next to settings fieldset.');
 
     // Ensure that the File path used the File directory as it's default value.

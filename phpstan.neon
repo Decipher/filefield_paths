@@ -83,6 +83,9 @@ parameters:
       # RequirementSeverity enum introduced in Drupal 11.2, used via DeprecationHelper in install.
       messages:
         - '#Drupal\\Core\\Extension\\Requirement\\RequirementSeverity#'
+        # Drupal 12 removes the REQUIREMENT_* constants. The callback that
+        # uses them only runs on Drupal before 11.2.
+        - '#Constant REQUIREMENT_ERROR not found#'
       reportUnmatched: false
 
     -
