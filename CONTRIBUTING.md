@@ -7,8 +7,9 @@ This guide is for developers working on this extension. Follow it to build a loc
 1. Install the following tools:
    - PHP 8.3 or later with SQLite support. The build tooling needs 8.3, though the module itself supports PHP 8.2
    - Composer
-   - Node.js with npm, which the build uses
-   - [Ahoy](https://github.com/ahoy-cli/ahoy)
+   - Node.js with npm, for the packages in `package.json`
+   - Make
+   - [Ahoy](https://github.com/ahoy-cli/ahoy), optional, as an alternative to `make`
 2. Clone this repository.
 3. Build the site:
 
