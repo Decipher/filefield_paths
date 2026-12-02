@@ -8,11 +8,17 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Group;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\file\Entity\File;
 use Drupal\filefield_paths\Drush\Commands\Commands;
+use Composer\Autoload\ClassLoader;
 use Composer\InstalledVersions;
 use Drush\Exceptions\UserAbortException;
+use Drush\Style\DrushStyle;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * Tests the Drush integration.
@@ -132,6 +138,50 @@ class DrushCommandsTest extends KernelTestBase {
   }
 
   /**
+   * Tests a field with a file runs the batch and reports the update.
+   */
+  public function testProcessFieldWithEntityReportsUpdate(): void {
+    // Save the entity with File (Field) Paths off, so the batch has a file
+    // to move.
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', FALSE)->save();
+    $file_system = $this->container->get('file_system');
+    $directory = 'public://drush';
+    $file_system->prepareDirectory($directory, $file_system::CREATE_DIRECTORY);
+    file_put_contents('public://drush/example.txt', 'contents');
+    $file = File::create(['uri' => 'public://drush/example.txt']);
+    $file->setPermanent();
+    $file->save();
+    EntityTest::create(['field_file' => [['target_id' => $file->id()]]])->save();
+
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', TRUE);
+    $field_config->setThirdPartySetting('filefield_paths', 'file_path', [
+      'value' => 'processed',
+      'options' => ['transliterate' => FALSE],
+    ]);
+    $field_config->setThirdPartySetting('filefield_paths', 'file_name', [
+      'value' => '',
+      'options' => ['transliterate' => FALSE],
+    ]);
+    $field_config->save();
+    $this->assertSame('public://drush/example.txt', File::load($file->id())?->getFileUri());
+
+    $output = new BufferedOutput();
+    $this->commands->setInput(new ArrayInput([]));
+    $this->commands->setOutput($output);
+    $this->loadDrushTranslation();
+    $this->loadDrushStyle();
+    require_once __DIR__ . '/../../fixtures/drush_backend_batch_process.php';
+
+    $this->commands->updateFileFieldPaths('entity_test', 'entity_test', 'field_file');
+
+    $this->assertSame('public://processed/example.txt', File::load($file->id())->getFileUri());
+    // The console style wraps long lines, so compare without line breaks.
+    $printed = preg_replace('/\s+/', ' ', $output->fetch());
+    $this->assertStringContainsString('[OK] "Test File (entity_test-entity_test-field_file)" File (Field) Paths updated.', $printed);
+  }
+
+  /**
    * Tests processAllEntityBundles iterates bundles without error.
    */
   public function testProcessAllEntityBundlesWithNoEntities(): void {
@@ -193,6 +243,21 @@ class DrushCommandsTest extends KernelTestBase {
   protected function loadDrushTranslation(): void {
     if (!function_exists('dt')) {
       require_once InstalledVersions::getInstallPath('drush/drush') . '/includes/output.inc';
+    }
+  }
+
+  /**
+   * Loads Drush's console style class.
+   *
+   * Drush 12 and early Drush 13 releases keep the class outside their
+   * Composer autoload paths and register it in their own bootstrap. This
+   * registers the same path.
+   */
+  protected function loadDrushStyle(): void {
+    if (!class_exists(DrushStyle::class)) {
+      $loader = new ClassLoader();
+      $loader->addPsr4('Drush\\', InstalledVersions::getInstallPath('drush/drush') . '/src-symfony-compatibility/v6');
+      $loader->register();
     }
   }
 

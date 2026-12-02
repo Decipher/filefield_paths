@@ -2,7 +2,7 @@ name: 'File (Field) Paths tests'
 description: 'Support module for File (Field) Paths related testing.'
 package: Testing
 type: module
-core_version_requirement: ^10.3 || ^11.0
+core_version_requirement: ^10.3 || ^11.0 || ^12
 dependencies:
   - filefield_paths:filefield_paths
   - drupal:file_test

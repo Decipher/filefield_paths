@@ -30,6 +30,7 @@ variables:
   _PHPUNIT_CONCURRENT: 0
   _CSPELL_WORDS: 'cloudflared, cleanstring, ctools, dpagini, ffpu, multiext, oleh, origname, pagini, vehera, voleger, тест'
   OPT_IN_TEST_PREVIOUS_MAJOR: '1'
+  OPT_IN_TEST_NEXT_MAJOR: '1'
 
 # The module requires PHP 8.2. Test Drupal 10 on PHP 8.2, not on 8.1.
 # CORE_PREVIOUS_PHP_MIN is a CI/CD settings variable. A settings variable

@@ -10,8 +10,20 @@ release is dated by its Drupal.org release node.
 
 ## Unreleased
 
+### Added
+
+- Declared Drupal 12 support, and turned on Drupal 12 testing. Drupal 12
+  needs PHP 8.5.
+
 ### Fixed
 
+- Stopped the retroactive update skipping files on Drupal 12 when "Active
+  updating" is off and the entity was loaded earlier in the same request. The
+  batch now loads each entity after it turns active updating on, so the entity
+  sees the setting.
+- Stopped `drush ffpu` failing on Drush 14 with `The log level "success" does
+  not exist`. The command prints its message through the console style
+  instead of the logger.
 - [#3628407](https://www.drupal.org/i/3628407): Stopped logging a notice for
   each file left in place when an entity is saved again with "Active updating"
   off. The setting asks for that, so it is not a problem. `8.x-1.0` logged one

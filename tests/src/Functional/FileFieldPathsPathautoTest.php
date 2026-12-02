@@ -46,7 +46,7 @@ class FileFieldPathsPathautoTest extends FileFieldPathsTestBase {
       // Pathauto checkbox is present in File settings.
       $session->fieldExists(sprintf('third_party_settings[filefield_paths][file_%s][options][pathauto]', $field));
 
-      $element = $this->xpath('//input[@name=:name]/@disabled', [':name' => sprintf('third_party_settings[filefield_paths][file_%s][options][pathauto]', $field)]);
+      $element = $this->getSession()->getPage()->findAll('xpath', $this->assertSession()->buildXPathQuery('//input[@name=:name]/@disabled', [':name' => sprintf('third_party_settings[filefield_paths][file_%s][options][pathauto]', $field)]));
       $this->assertEmpty($element, 'Pathauto checkbox is not disabled in File ' . Unicode::ucfirst($field) . ' settings.');
     }
   }

@@ -33,7 +33,7 @@ class FileFieldPathsTransliterationTest extends FileFieldPathsTestBase {
       // Transliteration checkbox is present in File settings.
       $this->assertSession()->fieldExists(sprintf('third_party_settings[filefield_paths][file_%s][options][transliterate]', $field));
 
-      $element = $this->xpath('//input[@name=:name]/@disabled', [':name' => sprintf('third_party_settings[filefield_paths][file_%s][options][transliterate]', $field)]);
+      $element = $this->getSession()->getPage()->findAll('xpath', $this->assertSession()->buildXPathQuery('//input[@name=:name]/@disabled', [':name' => sprintf('third_party_settings[filefield_paths][file_%s][options][transliterate]', $field)]));
       $this->assertEmpty($element, 'Transliteration checkbox is not disabled in File ' . Unicode::ucfirst($field) . ' settings.');
     }
   }

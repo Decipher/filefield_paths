@@ -189,17 +189,23 @@ class BatchUpdaterTest extends KernelTestBase {
    * Tests that batchProcess() tallies a file that reaches its destination.
    */
   public function testBatchProcessTalliesUpdatedFiles(): void {
+    // Save the entity with File (Field) Paths off, so the batch has a file
+    // to move. The entity stays in the entity cache, as it does when a batch
+    // runs in the request that saved it.
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', FALSE)->save();
     $file = $this->createFile('public://tally/example.txt');
     $entity = EntityTest::create(['field_file' => [['target_id' => $file->id()]]]);
     $entity->save();
-
-    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', TRUE)->save();
+    $this->assertSame('public://tally/example.txt', File::load($file->id())?->getFileUri());
 
     $context = [];
     $this->updater->batchProcess([(int) $entity->id()], $field_config, $context);
 
     $this->assertSame(1, $context['results']['updated']);
     $this->assertArrayNotHasKey('skipped', $context['results']);
+    $this->assertSame('public://processed/example.txt', File::load($file->id())->getFileUri());
   }
 
   /**

@@ -12,7 +12,7 @@
         "drupal/pathauto": "*",
         "drupal/token": "*",
         "drupal/redirect": "*",
-        "drush/drush": ">=12.5.0",
+        "drush/drush": "^12.5 || ^13 || ^14",
         "rector/rector": "<2.6.5"
     },
     "conflict": {
