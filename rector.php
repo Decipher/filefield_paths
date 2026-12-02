@@ -92,11 +92,15 @@ return RectorConfig::configure()
   ->withSkip([
     ArrayToFirstClassCallableRector::class => ['*/src/Batch/Updater.php'],
   ])
-  // The pre-11.2 half of DeprecationHelper::backwardsCompatibleCall() has to
-  // read $entity->original. getOriginal() does not exist before 11.2 and the
-  // module supports ^10.3, so rewriting it is a fatal error there.
+  // The pre-11.2 branches here have to use $entity->original.
+  // getOriginal() and setOriginal() do not exist before 11.2 and the module
+  // supports ^10.3, so rewriting them is a fatal error there. Updater checks
+  // method_exists() itself, which PHPStan can follow and the rule cannot.
   ->withSkip([
-    ReplaceEntityOriginalPropertyRector::class => ['*/src/Hook/FileFieldPathsProcessFileLegacy.php'],
+    ReplaceEntityOriginalPropertyRector::class => [
+      '*/src/Hook/FileFieldPathsProcessFileLegacy.php',
+      '*/src/Batch/Updater.php',
+    ],
   ])
   // PHP version upgrade sets - modernizes syntax to PHP 8.2.
   // Includes all rules from PHP 5.3 through 8.2.
