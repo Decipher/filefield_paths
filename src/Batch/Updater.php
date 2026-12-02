@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\filefield_paths\Batch;
 
-use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Batch\BatchBuilder;
 use Drupal\Core\DependencyInjection\DependencySerializationTrait;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -121,7 +120,14 @@ class Updater implements BatchUpdaterInterface {
       }
 
       $this->processOutcome->reset();
-      DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => $entity->setOriginal($entity), fn() => $entity->original = $entity);
+      // Drupal 11.2 added setOriginal() and deprecated the 'original'
+      // property. Check for the method so this works on both.
+      if (method_exists($entity, 'setOriginal')) {
+        $entity->setOriginal($entity);
+      }
+      else {
+        $entity->original = $entity;
+      }
       filefield_paths_entity_update($entity);
 
       // Restore active updating to it's previous state if necessary.
