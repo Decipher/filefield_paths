@@ -11,6 +11,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\field\FieldConfigInterface;
 use Drupal\file\Entity\File;
 use Drupal\filefield_paths\Batch\BatchUpdaterInterface;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -229,6 +230,27 @@ class BatchUpdaterTest extends KernelTestBase {
     $active_updating = $this->config('field.field.entity_test.entity_test.field_file')
       ->get('third_party_settings.filefield_paths.active_updating');
     $this->assertEmpty($active_updating);
+  }
+
+  /**
+   * Tests that an entity loaded after the batch has the restored settings.
+   */
+  public function testBatchProcessLeavesNoStaleEntityInCache(): void {
+    $file = $this->createFile('public://stale/example.txt');
+    $entity = EntityTest::create(['field_file' => [['target_id' => $file->id()]]]);
+    $entity->save();
+
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $this->assertEmpty($field_config->getThirdPartySetting('filefield_paths', 'active_updating'));
+
+    $context = [];
+    $this->updater->batchProcess([(int) $entity->id()], $field_config, $context);
+
+    $definition = EntityTest::load($entity->id())
+      ->get('field_file')
+      ->getFieldDefinition();
+    $this->assertInstanceOf(FieldConfigInterface::class, $definition);
+    $this->assertEmpty($definition->getThirdPartySetting('filefield_paths', 'active_updating'));
   }
 
   /**

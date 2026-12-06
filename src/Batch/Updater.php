@@ -138,6 +138,10 @@ class Updater implements BatchUpdaterInterface {
           $field_config->setThirdPartySetting('filefield_paths', 'active_updating', $active_updating);
           $field_config->save();
         }
+        // The entity loaded above is in the entity cache and still holds the
+        // field definitions with active updating on. Drop it, so a later
+        // load in this request gets the current settings.
+        $entity_storage->resetCache([$oid]);
       }
 
       // Tally the result the processor recorded for each file. Comparing
