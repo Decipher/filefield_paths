@@ -209,6 +209,29 @@ class BatchUpdaterTest extends KernelTestBase {
   }
 
   /**
+   * Tests that batchProcess() turns active updating off again after a failure.
+   *
+   * An entity that no longer exists makes the processing throw.
+   */
+  public function testBatchProcessRestoresActiveUpdatingOnFailure(): void {
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $this->assertEmpty($field_config->getThirdPartySetting('filefield_paths', 'active_updating'));
+
+    $context = [];
+    try {
+      $this->updater->batchProcess([999], $field_config, $context);
+      $this->fail('The batch did not fail on a missing entity.');
+    }
+    catch (\Error) {
+      // Expected.
+    }
+
+    $active_updating = $this->config('field.field.entity_test.entity_test.field_file')
+      ->get('third_party_settings.filefield_paths.active_updating');
+    $this->assertEmpty($active_updating);
+  }
+
+  /**
    * Tests that batchProcess() tallies a file with no valid scheme as skipped.
    */
   public function testBatchProcessTalliesSkippedFiles(): void {
