@@ -11,6 +11,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\field\FieldConfigInterface;
 use Drupal\file\Entity\File;
 use Drupal\filefield_paths\Batch\BatchUpdaterInterface;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -189,17 +190,67 @@ class BatchUpdaterTest extends KernelTestBase {
    * Tests that batchProcess() tallies a file that reaches its destination.
    */
   public function testBatchProcessTalliesUpdatedFiles(): void {
+    // Save the entity with File (Field) Paths off, so the batch has a file
+    // to move. The entity stays in the entity cache, as it does when a batch
+    // runs in the request that saved it.
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', FALSE)->save();
     $file = $this->createFile('public://tally/example.txt');
     $entity = EntityTest::create(['field_file' => [['target_id' => $file->id()]]]);
     $entity->save();
-
-    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $field_config->setThirdPartySetting('filefield_paths', 'enabled', TRUE)->save();
+    $this->assertSame('public://tally/example.txt', File::load($file->id())?->getFileUri());
 
     $context = [];
     $this->updater->batchProcess([(int) $entity->id()], $field_config, $context);
 
     $this->assertSame(1, $context['results']['updated']);
     $this->assertArrayNotHasKey('skipped', $context['results']);
+    $this->assertSame('public://processed/example.txt', File::load($file->id())->getFileUri());
+  }
+
+  /**
+   * Tests that batchProcess() turns active updating off again after a failure.
+   *
+   * An entity that no longer exists makes the processing throw.
+   */
+  public function testBatchProcessRestoresActiveUpdatingOnFailure(): void {
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $this->assertEmpty($field_config->getThirdPartySetting('filefield_paths', 'active_updating'));
+
+    $context = [];
+    try {
+      $this->updater->batchProcess([999], $field_config, $context);
+      $this->fail('The batch did not fail on a missing entity.');
+    }
+    catch (\Error) {
+      // Expected.
+    }
+
+    $active_updating = $this->config('field.field.entity_test.entity_test.field_file')
+      ->get('third_party_settings.filefield_paths.active_updating');
+    $this->assertEmpty($active_updating);
+  }
+
+  /**
+   * Tests that an entity loaded after the batch has the restored settings.
+   */
+  public function testBatchProcessLeavesNoStaleEntityInCache(): void {
+    $file = $this->createFile('public://stale/example.txt');
+    $entity = EntityTest::create(['field_file' => [['target_id' => $file->id()]]]);
+    $entity->save();
+
+    $field_config = FieldConfig::load('entity_test.entity_test.field_file');
+    $this->assertEmpty($field_config->getThirdPartySetting('filefield_paths', 'active_updating'));
+
+    $context = [];
+    $this->updater->batchProcess([(int) $entity->id()], $field_config, $context);
+
+    $definition = EntityTest::load($entity->id())
+      ->get('field_file')
+      ->getFieldDefinition();
+    $this->assertInstanceOf(FieldConfigInterface::class, $definition);
+    $this->assertEmpty($definition->getThirdPartySetting('filefield_paths', 'active_updating'));
   }
 
   /**

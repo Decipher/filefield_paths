@@ -61,7 +61,7 @@ class FileFieldPathsRedirectTest extends FileFieldPathsTestBase {
     $this->assertSession()
       ->fieldExists('third_party_settings[filefield_paths][redirect]');
 
-    $element = $this->xpath('//input[@name=:name]/@disabled', [':name' => 'third_party_settings[filefield_paths][redirect]']);
+    $element = $this->getSession()->getPage()->findAll('xpath', $this->assertSession()->buildXPathQuery('//input[@name=:name]/@disabled', [':name' => 'third_party_settings[filefield_paths][redirect]']));
     $this->assertEmpty($element, 'Redirect checkbox is not disabled.');
   }
 
@@ -97,7 +97,7 @@ class FileFieldPathsRedirectTest extends FileFieldPathsTestBase {
     // Check if a redirect has been created.
     $expected_redirect_source = $public_path . '/' . $source_dir . '/text-0.txt';
     $expected_redirect_destination = 'internal:/' . $public_path . '/' . $destination_dir . '/text-0.txt';
-    $redirects = redirect_repository()->findBySourcePath($expected_redirect_source);
+    $redirects = $this->container->get('redirect.repository')->findBySourcePath($expected_redirect_source);
     $redirect = reset($redirects);
     $this->assertInstanceOf(Redirect::class, $redirect);
     $this->assertSame($expected_redirect_destination, $redirect->getRedirect()['uri'], 'Redirect created for relocated file.');

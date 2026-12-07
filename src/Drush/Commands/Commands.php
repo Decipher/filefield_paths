@@ -15,6 +15,7 @@ use Drush\Attributes\Option;
 use Drush\Attributes\Usage;
 use Drush\Commands\DrushCommands;
 use Drush\Exceptions\UserAbortException;
+use Drush\Style\DrushStyle;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -174,7 +175,10 @@ final class Commands extends DrushCommands {
         $entity_type = $field_config->getTargetEntityTypeId();
         $bundle = $field_config->getTargetBundle();
         $name = $field_config->getName();
-        $this->logger()?->success(dt('"@field_name" File (Field) Paths updated.', [
+        // Drush 14 logs no 'success' level and deprecates io(), so print the
+        // message through a console style built here. Drush 12 and 13 have
+        // the same class.
+        (new DrushStyle($this->input(), $this->output()))->success(dt('"@field_name" File (Field) Paths updated.', [
           '@field_name' => sprintf('%s (%s-%s-%s)', $label, $entity_type, $bundle, $name),
         ]));
       }

@@ -97,7 +97,6 @@ class Updater implements BatchUpdaterInterface {
     for ($i = 1; $i <= $count; $i++) {
       // For each oid, load the object, update the files and save it.
       $oid = array_shift($context['sandbox']['objects']);
-      $entity = $entity_storage->load($oid);
 
       // Enable active updating if it isn't already enabled.
       $active_updating = $field_config->getThirdPartySetting('filefield_paths', 'active_updating');
@@ -106,34 +105,43 @@ class Updater implements BatchUpdaterInterface {
         $field_config->save();
       }
 
-      // Collect the file IDs to report on. This must happen AFTER
-      // $field_config->save() above: accessing $entity->get($field_name)
-      // lazily populates the entity's field definitions from the entity
-      // field manager, and doing so before the save would cache a stale
-      // definition without 'active_updating', causing the process callback
-      // to skip the file.
-      $file_ids = [];
-      foreach ($entity->get($field_name)->getValue() as $item) {
-        if (!empty($item['target_id'])) {
-          $file_ids[] = $item['target_id'];
+      // Restore the setting however this ends, so a failed load or process
+      // does not leave active updating on for the field.
+      try {
+        // Load the entity after the save above, and not from the entity
+        // cache. On Drupal 12, an entity loaded earlier in the same request
+        // keeps the field definitions it had then, without 'active_updating',
+        // and the process callback would then skip its files.
+        $entity = $entity_storage->loadUnchanged($oid);
+
+        $file_ids = [];
+        foreach ($entity->get($field_name)->getValue() as $item) {
+          if (!empty($item['target_id'])) {
+            $file_ids[] = $item['target_id'];
+          }
         }
-      }
 
-      $this->processOutcome->reset();
-      // Drupal 11.2 added setOriginal() and deprecated the 'original'
-      // property. Check for the method so this works on both.
-      if (method_exists($entity, 'setOriginal')) {
-        $entity->setOriginal($entity);
+        $this->processOutcome->reset();
+        // Drupal 11.2 added setOriginal() and deprecated the 'original'
+        // property. Check for the method so this works on both.
+        if (method_exists($entity, 'setOriginal')) {
+          $entity->setOriginal($entity);
+        }
+        else {
+          $entity->original = $entity;
+        }
+        filefield_paths_entity_update($entity);
       }
-      else {
-        $entity->original = $entity;
-      }
-      filefield_paths_entity_update($entity);
-
-      // Restore active updating to it's previous state if necessary.
-      if (!$active_updating) {
-        $field_config->setThirdPartySetting('filefield_paths', 'active_updating', $active_updating);
-        $field_config->save();
+      finally {
+        // Restore active updating to its previous state if necessary.
+        if (!$active_updating) {
+          $field_config->setThirdPartySetting('filefield_paths', 'active_updating', $active_updating);
+          $field_config->save();
+        }
+        // The entity loaded above is in the entity cache and still holds the
+        // field definitions with active updating on. Drop it, so a later
+        // load in this request gets the current settings.
+        $entity_storage->resetCache([$oid]);
       }
 
       // Tally the result the processor recorded for each file. Comparing
