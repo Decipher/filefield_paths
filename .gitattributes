@@ -5,6 +5,7 @@ CLAUDE.md          export-ignore
 .claude            export-ignore
 .ahoy.yml          export-ignore
 .cspell.json       export-ignore
+.devcontainer      export-ignore
 .editorconfig      export-ignore
 .eslintignore      export-ignore
 .eslintrc.json     export-ignore
