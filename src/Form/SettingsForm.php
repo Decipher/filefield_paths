@@ -94,6 +94,15 @@ class SettingsForm extends ConfigFormBase {
       '#description' => $description,
     ];
 
+    // Replacement patterns for field.
+    if (\Drupal::moduleHandler()->moduleExists('token')) {
+      $form['token_tree'] = [
+        '#theme'       => 'token_tree_link',
+        '#token_types' => [],
+        '#weight'      => 10,
+      ];
+    }
+
     return parent::buildForm($form, $form_state);
   }
 
