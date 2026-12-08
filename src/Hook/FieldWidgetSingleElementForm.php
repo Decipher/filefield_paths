@@ -42,6 +42,10 @@ final readonly class FieldWidgetSingleElementForm {
         ->getThirdPartySettings('filefield_paths');
       $temp_location = $settings['temp_location'] ?? NULL;
       $temp_location = $temp_location ?: $this->getSettings()->get('temp_location');
+      // If token module is enabled, replace tokens in temporary upload destination.
+      if (\Drupal::moduleHandler()->moduleExists('token')) {
+        $temp_location = \Drupal::token()->replace($temp_location);
+      }
       // Stage each upload in a directory of its own. Two files with the same
       // name would otherwise take the same staged path in turn, and the image
       // style preview URL is built from that path. A browser or a CDN then
