@@ -79,6 +79,14 @@ directory:
    (`/admin/config/media/file-system/filefield-paths`), set "Temporary file
    location" to `private://filefield_paths`.
 
+The location can hold global tokens, which are replaced for each upload. For
+example, `temporary://filefield_paths/[date:custom:Y-m]` stages each
+month's uploads in a directory of their own. Only global tokens can be used,
+since the entity is not saved yet. A token with no value is left out of the
+path. Put at least one fixed directory before the first token: image previews
+and redirects need it to tell staged files apart, so the settings forms refuse
+a location without one.
+
 The status report warns when the temporary file location points at `public://`
 while a safer scheme is available.
 

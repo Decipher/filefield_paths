@@ -85,8 +85,36 @@ final class File {
     foreach ($this->stagingLocations() as $location) {
       if (StagingLocation::isStagingDirectory($directory, $location)) {
         @$this->fileSystem->rmdir($directory);
+        $this->removeEmptyTokenDirectories($directory, $location);
         return;
       }
+    }
+  }
+
+  /**
+   * Removes the empty directories a location with tokens made.
+   *
+   * A token such as [date:custom:Y] makes a directory for each value.
+   * Remove each one once it is empty, up to the fixed part of the location.
+   * rmdir() fails on a directory that still holds files, which stops the
+   * walk.
+   *
+   * @param string $directory
+   *   The staging directory that was removed.
+   * @param string $location
+   *   The staging location it was in.
+   */
+  private function removeEmptyTokenDirectories(string $directory, string $location): void {
+    if (!StagingLocation::hasTokens($location)) {
+      return;
+    }
+    $base = StagingLocation::base($location);
+    $parent = $this->fileSystem->dirname($directory);
+    while ($parent !== $base && $parent !== rtrim($base, '/') && str_starts_with($parent, $base)) {
+      if (!@$this->fileSystem->rmdir($parent)) {
+        return;
+      }
+      $parent = $this->fileSystem->dirname($parent);
     }
   }
 

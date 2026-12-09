@@ -8,6 +8,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
 use Drupal\Core\Url;
+use Drupal\filefield_paths\StagingLocation;
 
 /**
  * File URL and download hook implementations.
@@ -36,10 +37,11 @@ final readonly class FileUrlHooks {
       return;
     }
 
-    $subdir = StreamWrapperManager::getTarget($temp_location);
-    if (is_string($subdir) && $subdir !== ''
+    // Only the fixed part of a location with tokens is known.
+    $subdir = StreamWrapperManager::getTarget(StagingLocation::base($temp_location));
+    if (is_string($subdir) && trim($subdir, '/') !== ''
       && preg_match('#^temporary://styles/([^/]+)/temporary/(.+)$#', $uri, $m)
-      && str_starts_with($m[2], $subdir . '/')
+      && StagingLocation::contains('temporary://' . $m[2], $temp_location)
     ) {
       $uri = Url::fromRoute(
         'filefield_paths.image_style_temporary',
@@ -91,7 +93,8 @@ final readonly class FileUrlHooks {
       return NULL;
     }
 
-    $subdir = StreamWrapperManager::getTarget($temp_location);
+    // Only the fixed part of a location with tokens is known.
+    $subdir = StreamWrapperManager::getTarget(StagingLocation::base($temp_location));
     $target = StreamWrapperManager::getTarget($uri);
     if (!is_string($subdir) || !is_string($target)) {
       return NULL;
@@ -101,7 +104,7 @@ final readonly class FileUrlHooks {
     $target = ltrim(str_replace('\\', '/', $target), '/');
     if ($subdir === ''
       || preg_match('~(^|/)\.\.(/|$)~', $target)
-      || !str_starts_with($target, $subdir . '/')
+      || !StagingLocation::contains('temporary://' . $target, $temp_location)
     ) {
       return NULL;
     }

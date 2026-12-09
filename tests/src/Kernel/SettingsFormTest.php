@@ -77,6 +77,24 @@ class SettingsFormTest extends KernelTestBase {
   }
 
   /**
+   * The token list link is left out when the Token module is not installed.
+   */
+  public function testBuildFormHasNoTokenLinkWithoutToken(): void {
+    $form = $this->form->buildForm([], new FormState());
+    $this->assertArrayNotHasKey('token_tree', $form);
+  }
+
+  /**
+   * The token list link shows global tokens when the Token module is installed.
+   */
+  public function testBuildFormLinksToTokensWithToken(): void {
+    $this->enableModules(['token']);
+    $form = SettingsForm::create($this->container)->buildForm([], new FormState());
+    $this->assertSame('token_tree_link', $form['token_tree']['#theme']);
+    $this->assertSame([], $form['token_tree']['#token_types']);
+  }
+
+  /**
    * Tests that submitForm persists the value.
    */
   public function testSubmitFormSavesValue(): void {
@@ -123,6 +141,39 @@ class SettingsFormTest extends KernelTestBase {
     $form = [];
     $this->form->validateForm($form, $form_state);
     $this->assertTrue($form_state->hasAnyErrors());
+  }
+
+  /**
+   * A token location validates, and only its fixed part is created.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testValidateAcceptsTokenLocation(): void {
+    $form_state = new FormState();
+    $form_state->setValues(['temp_location' => 'public://ffp-tokens/[date:custom:Y]']);
+
+    $form = [];
+    $this->form->validateForm($form, $form_state);
+    $this->assertFalse($form_state->hasAnyErrors());
+    $this->assertDirectoryExists('public://ffp-tokens');
+    $this->assertDirectoryDoesNotExist('public://ffp-tokens/[date:custom:Y]');
+  }
+
+  /**
+   * A token location needs a fixed directory before its first token.
+   *
+   * Previews and redirects only know the part before the first token, and
+   * they ignore a location whose fixed part is the scheme root.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testValidateRejectsTokenLocationAtTheSchemeRoot(): void {
+    $form_state = new FormState();
+    $form_state->setValues(['temp_location' => 'temporary://[date:custom:Y]']);
+
+    $form = [];
+    $this->form->validateForm($form, $form_state);
+    $this->assertArrayHasKey('temp_location', $form_state->getErrors());
   }
 
 }

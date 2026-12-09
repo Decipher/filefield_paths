@@ -19,6 +19,7 @@ use Drupal\file\Plugin\Field\FieldType\FileFieldItemList;
 use Drupal\filefield_paths\PathProcessorInterface;
 use Drupal\filefield_paths\ProcessOutcomeInterface;
 use Drupal\filefield_paths\RedirectInterface;
+use Drupal\filefield_paths\StagingLocation;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -266,11 +267,12 @@ final readonly class FileFieldPathsProcessFileLegacy {
     }
     // A bare scheme root such as "public://" is not a staging directory, and
     // the settings form accepts one. Used as a prefix it would match every
-    // file on that scheme and stop redirects being created at all.
-    if ((string) $this->streamWrapperManager::getTarget($temp_location) === '') {
+    // file on that scheme and stop redirects being created at all. A location
+    // that starts with a token has a bare scheme root as its fixed part.
+    if ((string) $this->streamWrapperManager::getTarget(StagingLocation::base($temp_location)) === '') {
       return FALSE;
     }
-    return str_starts_with($uri, rtrim($temp_location, '/') . '/');
+    return StagingLocation::contains($uri, $temp_location);
   }
 
 }

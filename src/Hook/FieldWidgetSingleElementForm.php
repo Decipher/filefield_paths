@@ -9,6 +9,7 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Utility\Token;
 use Drupal\filefield_paths\StagingLocation;
 use Drupal\filefield_paths\Utility\FieldItem;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
@@ -23,10 +24,14 @@ final readonly class FieldWidgetSingleElementForm {
    *
    * @param \Closure $configFactoryClosure
    *   The config factory closure.
+   * @param \Closure $tokenClosure
+   *   The token service closure.
    */
   public function __construct(
     #[AutowireServiceClosure(ConfigFactoryInterface::class)]
     private \Closure $configFactoryClosure,
+    #[AutowireServiceClosure(Token::class)]
+    private \Closure $tokenClosure,
   ) {}
 
   /**
@@ -42,9 +47,13 @@ final readonly class FieldWidgetSingleElementForm {
         ->getThirdPartySettings('filefield_paths');
       $temp_location = $settings['temp_location'] ?? NULL;
       $temp_location = $temp_location ?: $this->getSettings()->get('temp_location');
-      // If token module is enabled, replace tokens in temporary upload destination.
-      if (\Drupal::moduleHandler()->moduleExists('token')) {
-        $temp_location = \Drupal::token()->replace($temp_location);
+      // Replace global tokens, such as [date:custom:Y-m]. Core
+      // provides them, so the Token module is not needed. The value is a
+      // path, not markup, so it must not be escaped. A token with no value
+      // is removed.
+      // See https://www.drupal.org/i/3187675.
+      if (StagingLocation::hasTokens($temp_location)) {
+        $temp_location = ($this->tokenClosure)()->replacePlain($temp_location, [], ['clear' => TRUE]);
       }
       // Stage each upload in a directory of its own. Two files with the same
       // name would otherwise take the same staged path in turn, and the image

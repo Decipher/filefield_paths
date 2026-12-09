@@ -10,6 +10,15 @@ release is dated by its Drupal.org release node.
 
 ## Unreleased
 
+### Added
+
+- [#3187675](https://www.drupal.org/i/3187675): Allowed global tokens in the
+  temporary file location, such as
+  `temporary://filefield_paths/[date:custom:Y-m]`. They are replaced
+  for each upload, and need no other module. A fixed directory must come
+  before the first token. With the Token module installed, the settings form
+  links to the list of tokens.
+
 ### Fixed
 
 - [#3628407](https://www.drupal.org/i/3628407): Stopped logging a notice for

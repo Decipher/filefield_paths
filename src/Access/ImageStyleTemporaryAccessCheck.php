@@ -10,6 +10,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Routing\Access\AccessInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManager;
+use Drupal\filefield_paths\StagingLocation;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -45,8 +46,10 @@ final readonly class ImageStyleTemporaryAccessCheck implements AccessInterface {
       return AccessResult::forbidden()->addCacheableDependency($cacheability);
     }
 
-    $subdir = StreamWrapperManager::getTarget($temp_location);
-    if (!is_string($subdir) || $subdir === '') {
+    // Only the fixed part of a location with tokens is known. A location
+    // whose fixed part is the scheme root would open every temporary file.
+    $subdir = StreamWrapperManager::getTarget(StagingLocation::base($temp_location));
+    if (!is_string($subdir) || trim($subdir, '/') === '') {
       return AccessResult::forbidden()->addCacheableDependency($cacheability);
     }
 
@@ -55,7 +58,7 @@ final readonly class ImageStyleTemporaryAccessCheck implements AccessInterface {
       return AccessResult::forbidden()->addCacheableDependency($cacheability);
     }
 
-    $allowed = str_starts_with($normalized_file, $subdir . '/');
+    $allowed = StagingLocation::contains('temporary://' . $normalized_file, $temp_location);
     return AccessResult::allowedIf($allowed)->addCacheableDependency($cacheability);
   }
 
