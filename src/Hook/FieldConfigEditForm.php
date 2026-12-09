@@ -209,6 +209,8 @@ final class FieldConfigEditForm {
       $description .= '<br />';
       $description .= '<strong>' . $this->t('Do not use the public file system (public://) on a site with private files. A file bound for private:// would have a public URL until the entity is saved.') . '</strong>';
       $description .= '<br />';
+      $description .= $this->t('Global tokens can be used after at least one fixed directory, for example temporary://filefield_paths/[date:custom:Y-m].');
+      $description .= '<br />';
       $description .= $this->t('Leave blank to use <a href=":url">global setting</a>.', [':url' => Url::fromRoute('filefield_paths.admin_settings')->toString()]);
       // Temporary file path.
       $form['settings']['filefield_paths']['details']['temp_location'] = [

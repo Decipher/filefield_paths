@@ -10,6 +10,7 @@ use Drupal\field\FieldConfigInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\filefield_paths\Batch\BatchUpdaterInterface;
+use Drupal\filefield_paths\StagingLocation;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 /**
@@ -90,11 +91,13 @@ class FieldConfigEditFormHandler implements FieldConfigEditFormHandlerInterface 
       return;
     }
     $stream_wrapper_manager = $this->getStreamWrapperManager();
-    if ($stream_wrapper_manager->getViaUri($value)) {
-      // Valid location.
+    if (!$stream_wrapper_manager->getViaUri($value)) {
+      $form_state->setError($element, $this->t('Invalid temporary file location.'));
       return;
     }
-    $form_state->setError($element, $this->t('Invalid temporary file location.'));
+    if (!StagingLocation::hasFixedDirectory($value)) {
+      $form_state->setError($element, $this->t('Put at least one fixed directory before the first token. Image previews and redirects need it.'));
+    }
   }
 
   /**

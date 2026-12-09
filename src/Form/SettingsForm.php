@@ -6,12 +6,14 @@ namespace Drupal\filefield_paths\Form;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileSystem;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 use Drupal\filefield_paths\MoveFileProcessorInterface;
+use Drupal\filefield_paths\StagingLocation;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -37,6 +39,10 @@ class SettingsForm extends ConfigFormBase {
     protected FileSystemInterface $fileSystem,
     TypedConfigManagerInterface $typed_config_manager,
     protected /*readonly*/ ?MoveFileProcessorInterface $moveFileProcessor = NULL,
+    /**
+     * The module handler, to tell whether the Token module is installed.
+     */
+    protected ?ModuleHandlerInterface $moduleHandler = NULL,
   ) {
     parent::__construct($config_factory, $typed_config_manager);
     if (!$this->moveFileProcessor instanceof MoveFileProcessorInterface) {
@@ -57,6 +63,7 @@ class SettingsForm extends ConfigFormBase {
       $container->get('file_system'),
       $container->get('config.typed'),
       $container->get(MoveFileProcessorInterface::class),
+      $container->get('module_handler'),
     );
   }
 
@@ -86,6 +93,8 @@ class SettingsForm extends ConfigFormBase {
     $description .= $this->t('Use the temporary file system (temporary://) where you can. Files there have no public URL, and image previews still work. If temporary:// does not suit your server, use the private file system (private://).');
     $description .= '<br />';
     $description .= '<strong>' . $this->t('Do not use the public file system (public://) on a site with private files. A file bound for private:// would have a public URL until the entity is saved.') . '</strong>';
+    $description .= '<br />';
+    $description .= $this->t('Global tokens can be used after at least one fixed directory, for example temporary://filefield_paths/[date:custom:Y-m].');
     $form['temp_location'] = [
       '#title' => $this->t('Temporary file location'),
       '#type' => 'textfield',
@@ -93,6 +102,16 @@ class SettingsForm extends ConfigFormBase {
         ->get('temp_location') ?: $this->moveFileProcessor->recommendedTemporaryScheme() . 'filefield_paths',
       '#description' => $description,
     ];
+
+    // The Token module lists the tokens. Only global tokens are known when a
+    // file is uploaded.
+    if ($this->moduleHandler?->moduleExists('token')) {
+      $form['token_tree'] = [
+        '#theme'       => 'token_tree_link',
+        '#token_types' => [],
+        '#weight'      => 10,
+      ];
+    }
 
     return parent::buildForm($form, $form_state);
   }
@@ -116,7 +135,16 @@ class SettingsForm extends ConfigFormBase {
       return;
     }
 
-    if ((!is_dir($values['temp_location']) || !is_writable($values['temp_location'])) && !$this->fileSystem->prepareDirectory($values['temp_location'], FileSystem::CREATE_DIRECTORY | FileSystem::MODIFY_PERMISSIONS)) {
+    if (!StagingLocation::hasFixedDirectory($values['temp_location'])) {
+      $form_state->setErrorByName('temp_location', $this->t('Put at least one fixed directory before the first token. Image previews and redirects need it.'));
+
+      return;
+    }
+
+    // Tokens are replaced for each upload, so only the fixed part of a
+    // location with tokens can be created now.
+    $directory = StagingLocation::hasTokens($values['temp_location']) ? StagingLocation::base($values['temp_location']) : $values['temp_location'];
+    if ((!is_dir($directory) || !is_writable($directory)) && !$this->fileSystem->prepareDirectory($directory, FileSystem::CREATE_DIRECTORY | FileSystem::MODIFY_PERMISSIONS)) {
       $form_state->setErrorByName('temp_location', $this->t('File location can not be created or is not writable.'));
     }
   }

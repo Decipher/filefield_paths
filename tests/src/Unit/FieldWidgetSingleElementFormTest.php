@@ -27,7 +27,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
    * Tests that unsupported widgets are left untouched.
    */
   public function testUnsupportedWidgetIsUntouched(): void {
-    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'));
+    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'), self::noToken());
 
     $element = ['#type' => 'textfield'];
     $hook->formAlter($element, $this->createMock(FormStateInterface::class), []);
@@ -39,7 +39,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
    * Tests that the field-level temp location wins when set.
    */
   public function testUsesFieldLevelTempLocation(): void {
-    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'));
+    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'), self::noToken());
 
     $items = $this->buildFileFieldItemList(['enabled' => TRUE, 'temp_location' => 'private://custom']);
     $element = ['#type' => 'managed_file'];
@@ -56,7 +56,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
     $config->method('get')->with('temp_location')->willReturn('temporary://filefield_paths');
     $config_factory = $this->createMock(ConfigFactoryInterface::class);
     $config_factory->method('get')->with('filefield_paths.settings')->willReturn($config);
-    $hook = new FieldWidgetSingleElementForm(static fn (): MockObject => $config_factory);
+    $hook = new FieldWidgetSingleElementForm(static fn (): MockObject => $config_factory, self::noToken());
 
     $items = $this->buildFileFieldItemList(['enabled' => TRUE]);
     $element = ['#type' => 'managed_file'];
@@ -77,7 +77,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
     $config->method('get')->with('temp_location')->willReturn(NULL);
     $config_factory = $this->createMock(ConfigFactoryInterface::class);
     $config_factory->method('get')->with('filefield_paths.settings')->willReturn($config);
-    $hook = new FieldWidgetSingleElementForm(static fn (): MockObject => $config_factory);
+    $hook = new FieldWidgetSingleElementForm(static fn (): MockObject => $config_factory, self::noToken());
 
     $items = $this->buildFileFieldItemList(['enabled' => TRUE]);
     $element = ['#type' => 'managed_file'];
@@ -93,7 +93,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
    * slashes off it would give "private:/ffp-...", which is not a URI.
    */
   public function testStagesUnderTheSchemeRoot(): void {
-    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'));
+    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'), self::noToken());
 
     $items = $this->buildFileFieldItemList(['enabled' => TRUE, 'temp_location' => 'private://']);
     $element = ['#type' => 'managed_file'];
@@ -111,7 +111,7 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
    * @see https://www.drupal.org/i/3277844
    */
   public function testEachUploadGetsItsOwnDirectory(): void {
-    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'));
+    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'), self::noToken());
     $items = $this->buildFileFieldItemList(['enabled' => TRUE, 'temp_location' => 'private://custom']);
 
     $first = ['#type' => 'managed_file'];
@@ -126,13 +126,22 @@ class FieldWidgetSingleElementFormTest extends UnitTestCase {
    * Tests that a disabled field is left untouched.
    */
   public function testDisabledFieldIsUntouched(): void {
-    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'));
+    $hook = new FieldWidgetSingleElementForm(static fn () => throw new \LogicException('Config factory should not be called.'), self::noToken());
 
     $items = $this->buildFileFieldItemList(['enabled' => FALSE]);
     $element = ['#type' => 'managed_file'];
     $hook->formAlter($element, $this->createMock(FormStateInterface::class), ['items' => $items]);
 
     $this->assertArrayNotHasKey('#upload_location', $element);
+  }
+
+  /**
+   * Returns a token service closure that must not be called.
+   *
+   * A location with no token needs no replacement.
+   */
+  protected static function noToken(): \Closure {
+    return static fn () => throw new \LogicException('Token service should not be called.');
   }
 
   /**

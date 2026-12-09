@@ -121,4 +121,37 @@ class ImageStyleTemporaryAccessCheckTest extends KernelTestBase {
     $this->assertTrue($result->isAllowed());
   }
 
+  /**
+   * A file staged in a token location is allowed.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testFileInsideTokenLocationIsAllowed(): void {
+    $this->setTempLocation('temporary://filefield_paths/[date:custom:Y]');
+    $result = $this->accessCheck->access(Request::create('/', 'GET', ['file' => 'filefield_paths/2026/ffp-abc/image.png']));
+    $this->assertTrue($result->isAllowed());
+  }
+
+  /**
+   * A file outside the fixed part of a token location is not allowed.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testFileOutsideTokenLocationIsNotAllowed(): void {
+    $this->setTempLocation('temporary://filefield_paths/[date:custom:Y]');
+    $result = $this->accessCheck->access(Request::create('/', 'GET', ['file' => 'other_module/2026/image.png']));
+    $this->assertFalse($result->isAllowed());
+  }
+
+  /**
+   * A token location at the scheme root opens nothing.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testTokenLocationAtTheRootIsForbidden(): void {
+    $this->setTempLocation('temporary://[date:custom:Y]');
+    $result = $this->accessCheck->access(Request::create('/', 'GET', ['file' => '2026/image.png']));
+    $this->assertTrue($result->isForbidden());
+  }
+
 }

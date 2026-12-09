@@ -165,4 +165,38 @@ class FileUrlHooksTest extends KernelTestBase {
     $this->assertNull($this->fileUrlHooks->fileDownload('temporary://filefield_paths/../other_module/image.png'));
   }
 
+  /**
+   * An image style URL for a token location is rewritten.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testTokenLocationUriIsRewritten(): void {
+    $this->setTempLocation('temporary://filefield_paths/[date:custom:Y]');
+    $uri = 'temporary://styles/thumbnail/temporary/filefield_paths/2026/ffp-abc/image.png';
+    $this->fileUrlHooks->fileUrlAlter($uri);
+    $this->assertStringContainsString('/filefield_paths/image-style/thumbnail/temporary', $uri);
+  }
+
+  /**
+   * A file staged in a token location can be downloaded inline.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testFileDownloadInsideTokenLocationGrantsAccess(): void {
+    $this->setTempLocation('temporary://filefield_paths/[date:custom:Y]');
+    $result = $this->fileUrlHooks->fileDownload('temporary://filefield_paths/2026/ffp-abc/image.png');
+    $this->assertIsArray($result);
+    $this->assertSame('inline', $result['Content-Disposition']);
+  }
+
+  /**
+   * A file outside a token location gets nothing.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testFileDownloadOutsideTokenLocationReturnsNull(): void {
+    $this->setTempLocation('temporary://filefield_paths/[date:custom:Y]');
+    $this->assertNull($this->fileUrlHooks->fileDownload('temporary://other_module/2026/image.png'));
+  }
+
 }

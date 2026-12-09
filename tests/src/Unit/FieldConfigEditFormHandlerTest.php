@@ -192,6 +192,51 @@ class FieldConfigEditFormHandlerTest extends UnitTestCase {
   }
 
   /**
+   * A field level token location needs a fixed directory before the token.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testValidateRejectsTokenLocationAtTheSchemeRoot(): void {
+    $swm = $this->createMock(StreamWrapperManagerInterface::class);
+    $swm->expects($this->once())->method('getViaUri')
+      ->with('temporary://[date:custom:Y]')->willReturnSelf();
+
+    $handler = $this->buildHandler(
+      static fn () => throw new \LogicException('Updater should not be called.'),
+      static fn (): MockObject => $swm,
+    );
+
+    $form_state = $this->createMock(FormStateInterface::class);
+    $form_state->expects($this->once())->method('setError');
+
+    $handler->setStringTranslation($this->createMock(TranslationInterface::class));
+    $handler->elementTempLocationValidate(['#value' => 'temporary://[date:custom:Y]'], $form_state);
+    $this->addToAssertionCount(1);
+  }
+
+  /**
+   * A field level token location after a fixed directory is accepted.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testValidateAcceptsTokenLocationWithFixedDirectory(): void {
+    $swm = $this->createMock(StreamWrapperManagerInterface::class);
+    $swm->expects($this->once())->method('getViaUri')
+      ->with('temporary://custom/[date:custom:Y]')->willReturnSelf();
+
+    $handler = $this->buildHandler(
+      static fn () => throw new \LogicException('Updater should not be called.'),
+      static fn (): MockObject => $swm,
+    );
+
+    $form_state = $this->createMock(FormStateInterface::class);
+    $form_state->expects($this->never())->method('setError');
+
+    $handler->elementTempLocationValidate(['#value' => 'temporary://custom/[date:custom:Y]'], $form_state);
+    $this->addToAssertionCount(1);
+  }
+
+  /**
    * Tests elementTempLocationValidate() rejects an invalid URI.
    */
   public function testValidateRejectsInvalidUri(): void {

@@ -160,6 +160,55 @@ class StagingDirectoryCleanupTest extends KernelTestBase {
   }
 
   /**
+   * A token location leaves empty dated directories behind. They go too.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testTokenStagingDirectoryIsRemoved(): void {
+    $this->config('filefield_paths.settings')->set('temp_location', 'public://filefield_paths/[date:custom:Y]/[date:custom:m]')->save();
+    $file = $this->createFile('public://filefield_paths/2026/12/ffp-abc123/example.txt');
+
+    $file->delete();
+
+    $this->assertDirectoryDoesNotExist('public://filefield_paths/2026');
+    $this->assertDirectoryExists('public://filefield_paths');
+  }
+
+  /**
+   * At a token location on the scheme root, the walk stops at the root.
+   *
+   * The settings form refuses such a location, but it can still be set in
+   * configuration directly.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testSchemeRootTokenDirectoryIsRemovedUpToTheRoot(): void {
+    $this->config('filefield_paths.settings')->set('temp_location', 'public://[date:custom:Y]')->save();
+    $file = $this->createFile('public://2026/ffp-abc123/example.txt');
+
+    $file->delete();
+
+    $this->assertDirectoryDoesNotExist('public://2026');
+    $this->assertDirectoryExists('public://');
+  }
+
+  /**
+   * A dated directory that still holds another upload is kept.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testTokenDirectoryWithOtherUploadsIsKept(): void {
+    $this->config('filefield_paths.settings')->set('temp_location', 'public://filefield_paths/[date:custom:Y]')->save();
+    $file = $this->createFile('public://filefield_paths/2026/ffp-abc123/example.txt');
+    $this->createFile('public://filefield_paths/2026/ffp-def456/other.txt');
+
+    $file->delete();
+
+    $this->assertDirectoryDoesNotExist('public://filefield_paths/2026/ffp-abc123');
+    $this->assertFileExists('public://filefield_paths/2026/ffp-def456/other.txt');
+  }
+
+  /**
    * Writes a file to disk and saves a temporary file entity for it.
    */
   private function createFile(string $uri): File {

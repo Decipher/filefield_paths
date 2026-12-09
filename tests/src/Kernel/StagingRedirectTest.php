@@ -216,4 +216,39 @@ class StagingRedirectTest extends KernelTestBase {
     $this->assertSame(0, $this->redirectCount(), 'The field level staging location should suppress the redirect.');
   }
 
+  /**
+   * An upload staged in a token location is still a staged upload.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testNoRedirectWhenTheFileComesFromTokenStagingLocation(): void {
+    $this->config('filefield_paths.settings')
+      ->set('temp_location', 'public://filefield_paths/[date:custom:Y]')
+      ->save();
+
+    $this->updateEntityWithFileAt('public://filefield_paths/2026/ffp-abc123/example.txt');
+
+    $this->assertFileExists('public://sorted/example.txt');
+    $this->assertSame(0, $this->redirectCount(), 'A staged upload should not leave a redirect behind.');
+  }
+
+  /**
+   * A token location at a scheme root is not a staging location.
+   *
+   * Its fixed part is a bare scheme root, which would match every file on
+   * the scheme.
+   *
+   * @see https://www.drupal.org/i/3187675
+   */
+  public function testTokenLocationAtTheSchemeRootIsNotTreatedAsStaging(): void {
+    $this->config('filefield_paths.settings')
+      ->set('temp_location', 'public://[date:custom:Y]')
+      ->save();
+
+    $this->updateEntityWithFileAt('public://published/example.txt');
+
+    $this->assertFileExists('public://sorted/example.txt');
+    $this->assertSame(1, $this->redirectCount(), 'A bare scheme root must not suppress redirects.');
+  }
+
 }
